@@ -5,7 +5,7 @@ import {uid} from './util.js';
 export const KEY = 'catalogSport.v1';
 
 // Date care țin de o clasă: {classId: ...}. Sincronizarea le trimite într-un document per clasă.
-export const CLASS_KEYS = ['sessions', 'results', 'choice', 'tests', 'obs', 'catalog'];
+export const CLASS_KEYS = ['sessions', 'results', 'choice', 'tests', 'obs', 'catalog', 'bonus'];
 
 // niveluri de studiu: 0 = clasa pregătitoare, 1–12 = I–XII
 export const LEVELS = ['Pregătitoare', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
@@ -56,6 +56,8 @@ export function defaults() {
     obs: {},        // {classId: {studentId: 'observații pentru fișă'}}
     // notele trecute în catalog: {classId: {moduleId: {studentId: ['auto'|'att'|'navg'|'team'|'norm:<id>'|{m: notă}]}}}; lipsă = ['auto']
     catalog: {},
+    // puncte bonus (adăugate la notele din catalog, până la 10): {classId: {moduleId: {studentId: [{v: puncte, d: 'YYYY-MM-DD', n: 'motiv'}]}}}
+    bonus: {},
     settings: {
       // baremul generat din rezultate: ce procent din elevi primește fiecare notă (de la cei mai buni)
       curve: [{g: 10, p: 10}, {g: 9, p: 15}, {g: 8, p: 20}, {g: 7, p: 20}, {g: 6, p: 20}, {g: 5, p: 15}],

@@ -149,7 +149,8 @@ export function finalFor(c, st, mod) {
   const avgN = gs.length ? gs.reduce((x, y) => x + y, 0) / gs.length : null;
   const gn = avgN != null ? roundG(avgN) : null;
   const team = teamOf(st.id, mod);
-  let ch = S.choice[c.id]?.[mod.id]?.[st.id] || 'auto';
+  // implicit: membrii echipei cu competiții în modul → „Automat” (10); ceilalți → nota pe prezență
+  let ch = S.choice[c.id]?.[mod.id]?.[st.id] || (teamOf(st.id, mod) ? 'auto' : 'att');
   if (ch === 'team' && !anyTeam(st.id)) ch = 'auto';   // a fost scos din echipă
   let res;
   if (ch === 'att') res = {g: gp, src: 'Prezență'};
@@ -163,11 +164,15 @@ export function finalFor(c, st, mod) {
 /* ---- notele pentru catalog: ce note se trec, pentru fiecare elev și modul ---- */
 const normName = n => n.name.replace(/\s*\(exemplu\)/, '');
 // toate notele care se pot alege: [{key, label, g}]
+// punctele bonus ale elevului în modul (adunate)
+export const bonusOf = (cId, mId, sid) => (S.bonus?.[cId]?.[mId]?.[sid] || []).reduce((s, b) => s + (+b.v || 0), 0);
 export function catalogOptions(c, st, mod) {
-  const f = finalFor(c, st, mod), r = rres(c.id, mod.id);
-  const o = [{key: 'auto', label: 'Nota calculată (' + (f.src || '–') + ')', g: f.g}, {key: 'navg', label: 'Media normelor', g: f.avgN != null ? roundG(f.avgN) : null}];
-  S.norms.forEach(n => { const g = r[n.id]?.[st.id]?.g; if (g != null) o.push({key: 'norm:' + n.id, label: normName(n), g}); });
-  o.push({key: 'att', label: 'Prezență' + (f.a.pct != null ? ` (${f.a.pct}%)` : ''), g: f.gp});
+  const f = finalFor(c, st, mod), r = rres(c.id, mod.id), bn = bonusOf(c.id, mod.id, st.id);
+  // punctele bonus se adaugă la nota din catalog, dar nota nu trece de 10
+  const up = g => g == null || g >= 10 ? g : Math.min(10, g + bn);
+  const o = [{key: 'auto', label: 'Nota calculată (' + (f.src || '–') + ')', g: up(f.g)}, {key: 'navg', label: 'Media normelor', g: f.avgN != null ? up(roundG(f.avgN)) : null}];
+  S.norms.forEach(n => { const g = r[n.id]?.[st.id]?.g; if (g != null) o.push({key: 'norm:' + n.id, label: normName(n), g: up(g)}); });
+  o.push({key: 'att', label: 'Prezență' + (f.a.pct != null ? ` (${f.a.pct}%)` : ''), g: up(f.gp)});
   const t = f.team || anyTeam(st.id);
   if (t) o.push({key: 'team', label: 'Echipa ' + t.name, g: 10});
   return o;
