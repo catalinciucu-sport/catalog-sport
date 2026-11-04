@@ -10,6 +10,14 @@ import {A} from './attendance.js';
 
 const G = {classId: null, modId: null};
 
+// sub nume: notele din celelalte module (negru), apoi nota din modulul ales (verde)
+function noteLine(c, st, mod) {
+  const old = S.modules.filter(m => m.id !== mod.id).flatMap(m => catalogFor(c, st, m).map(x => x.g));
+  const cur = catalogFor(c, st, mod).map(x => x.g);
+  if (!old.length && !cur.length) return '';
+  return `<div class="small" style="margin-top:2px">Note: ${old.join(', ')}${old.length && cur.length ? ' · ' : ''}${cur.map(g => `<b style="color:var(--good)">${g}</b>`).join(', ')}</div>`;
+}
+
 function renderGrades() {
   setHead('Note');
   if (!activeClasses().length) { view().innerHTML = noClasses(linked()); return; }
@@ -21,10 +29,8 @@ function renderGrades() {
   const ns = normsUsed(c.id, mod.id), r = rres(c.id, mod.id);
   const rows = c.students.map((st, i) => {
     const f = finalFor(c, st, mod), bn = bonusOf(c.id, mod.id, st.id);
-    // notele din toate modulele, afișate sub nume
-    const allG = S.modules.map(m => ({m, g: catalogFor(c, st, m)})).filter(x => x.g.length);
     return `<tr><td>${i + 1}</td><td class="l nmc">${esc(st.name)}${fromTag(st)}${f.team ? `<div class="small" style="color:var(--accent)">${esc(f.team.name)}</div>` : ''}
-      ${allG.length ? `<div class="small muted">${allG.map(x => esc(x.m.name) + ': ' + x.g.map(y => y.g).join(', ')).join(' · ')}</div>` : ''}</td>
+      ${noteLine(c, st, mod)}</td>
       <td><button class="btn sm" data-act="catEdit" data-id="${st.id}" title="Alege notele pentru catalog">${catalogFor(c, st, mod).map(x => gTag(x.g)).join(' ') || '<span class="muted">–</span>'} ✎</button></td>
       <td><select data-ch="choice" data-id="${st.id}">${CRITERIA.filter(([k]) => k !== 'team' || anyTeam(st.id)).map(([k, t]) => `<option value="${k}" ${f.ch === k ? 'selected' : ''}>${t}${k === 'auto' && f.ch === 'auto' ? ' · ' + f.src : ''}</option>`).join('')}</select></td>
       <td><button class="btn sm" data-act="bonus" data-id="${st.id}" title="Puncte în plus pentru ce a făcut bine">${bn ? '+' + bn : '–'} ✎</button></td>
