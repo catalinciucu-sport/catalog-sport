@@ -9,13 +9,14 @@ import home from './views/home.js';
 import attendance, {A, initAtt, ensureSess} from './views/attendance.js';
 import grades from './views/grades.js';
 import norms from './views/norms.js';
+import normdefs from './views/normdefs.js';
 import tests from './views/tests.js';
 import classes, {onImportFiles, onReceiveFile} from './views/classes.js';
 import settings, {onBackupFile} from './views/settings.js';
 
 // taburile din bara de jos: într-o clasă (între Home și Salvează) și în afara ei
 const CLASS_VIEWS = [attendance, grades, norms, tests];
-const HOME_VIEWS = [home, classes, settings];
+const HOME_VIEWS = [home, classes, normdefs, settings];
 const VIEWS = [...HOME_VIEWS, ...CLASS_VIEWS];
 const byKey = Object.fromEntries(VIEWS.map(v => [v.key, v]));
 const inClass = () => CLASS_VIEWS.some(v => v.key === S.ui.tab);

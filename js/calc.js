@@ -58,16 +58,22 @@ const classOfStudent = sid => S.classes.find(c => c.students.some(s => s.id === 
 const filled = a => a && a.some(x => x !== '' && x != null);
 // baremul folosit, în ordine: al nivelului pentru sexul elevului, cel general pentru sexul elevului,
 // apoi (la fete, dacă nu există barem de fete) al băieților: întâi al nivelului, apoi cel general
-export function baremFor(norm, gender, level) {
+// cId: dacă clasa are barem propriu pentru normă (S.cnorms[cId].bar[normId]), acela are întâietate
+export function baremFor(norm, gender, level, cId) {
+  const cb = cId && S.cnorms?.[cId]?.bar?.[norm.id];
   const lv = level != null && norm.lv && norm.lv[level];
-  if (gender === 'F') { if (lv && filled(lv.F)) return lv.F; if (filled(norm.t.F)) return norm.t.F; }
+  if (gender === 'F') {
+    if (cb && filled(cb.F)) return cb.F;
+    if (lv && filled(lv.F)) return lv.F; if (filled(norm.t.F)) return norm.t.F;
+  }
+  if (cb && filled(cb.B)) return cb.B;
   return lv && filled(lv.B) ? lv.B : norm.t.B;
 }
-export function normGrade(norm, gender, v, level) {
+export function normGrade(norm, gender, v, level, cId) {
   if (v === '' || v == null || isNaN(v)) return null;
   v = +v;
   if (norm.type === 'direct') return Math.max(1, Math.min(10, Math.round(v)));
-  const t = baremFor(norm, gender, level) || [];
+  const t = baremFor(norm, gender, level, cId) || [];
   for (let i = 0; i < 6; i++) {
     const th = t[i];
     if (th === '' || th == null) continue;
@@ -80,15 +86,23 @@ export function normsUsed(cId, mId) {
   const r = rres(cId, mId);
   return S.norms.filter(n => r[n.id] && Object.values(r[n.id]).some(x => x && x.g != null));
 }
-export function recalcNorm(normId) {
+// recalculează notele la o normă (onlyClass: doar într-o clasă, după schimbarea baremului ei)
+export function recalcNorm(normId, onlyClass) {
   const n = S.norms.find(x => x.id === normId); if (!n || n.type === 'direct') return;
   for (const cId in S.results) {
+    if (onlyClass && cId !== onlyClass) continue;
     const c = S.classes.find(x => x.id === cId); if (!c) continue;
     for (const mId in S.results[cId]) {
       const r = S.results[cId][mId][normId]; if (!r) continue;
-      for (const sid in r) if (r[sid].v != null) r[sid].g = normGrade(n, c.students.find(s => s.id === sid)?.gender, r[sid].v, levelOf(c));
+      for (const sid in r) if (r[sid].v != null) r[sid].g = normGrade(n, c.students.find(s => s.id === sid)?.gender, r[sid].v, levelOf(c), cId);
     }
   }
+}
+// normele alese pentru clasă (S.cnorms[cId].on); dacă n-ai ales încă, cele la care clasa are deja rezultate
+export function classNorms(cId) {
+  const on = S.cnorms?.[cId]?.on;
+  if (on && Object.keys(on).length) return S.norms.filter(n => on[n.id]);
+  return S.norms.filter(n => Object.values(S.results[cId] || {}).some(m => m[n.id] && Object.keys(m[n.id]).length));
 }
 
 /* ---- rezultatele tuturor elevilor la o normă (module + testări), cel mai bun rezultat al fiecăruia ---- */
@@ -149,8 +163,8 @@ export function finalFor(c, st, mod) {
   const avgN = gs.length ? gs.reduce((x, y) => x + y, 0) / gs.length : null;
   const gn = avgN != null ? roundG(avgN) : null;
   const team = teamOf(st.id, mod);
-  // implicit: membrii echipei cu competiții în modul → „Automat” (10); ceilalți → nota pe prezență
-  let ch = S.choice[c.id]?.[mod.id]?.[st.id] || (teamOf(st.id, mod) ? 'auto' : 'att');
+  // implicit „Automat”: membrii echipei cu competiții în modul → 10; ceilalți → regula din Setări (S.settings.autoRule)
+  let ch = S.choice[c.id]?.[mod.id]?.[st.id] || 'auto';
   if (ch === 'team' && !anyTeam(st.id)) ch = 'auto';   // a fost scos din echipă
   let res;
   if (ch === 'att') res = {g: gp, src: 'Prezență'};

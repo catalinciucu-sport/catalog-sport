@@ -24,7 +24,7 @@ function reportRows(c, st) {
     if (it.kind === 'n') {   // record personal, nota la barem, poziția față de colegi
       const norm = S.norms.find(n => 'n:' + n.id === it.id);
       row.best = s.reduce((b, x) => (b == null || (norm.type === 'low' ? x.v < b.v : x.v > b.v)) ? x : b, null);
-      row.grade = norm.type === 'direct' ? null : normGrade(norm, st.gender, row.best.v, lvl);
+      row.grade = norm.type === 'direct' ? null : normGrade(norm, st.gender, row.best.v, lvl, c.id);
       row.pos = norm.type === 'direct' ? null : standing(norm, lvl, st.gender, st.id);
     }
     rows.push(row);

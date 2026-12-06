@@ -5,7 +5,7 @@ import {uid} from './util.js';
 export const KEY = 'catalogSport.v1';
 
 // Date care țin de o clasă: {classId: ...}. Sincronizarea le trimite într-un document per clasă.
-export const CLASS_KEYS = ['sessions', 'results', 'choice', 'tests', 'obs', 'catalog', 'bonus'];
+export const CLASS_KEYS = ['sessions', 'results', 'choice', 'tests', 'obs', 'catalog', 'bonus', 'cnorms'];
 
 // niveluri de studiu: 0 = clasa pregătitoare, 1–12 = I–XII
 export const LEVELS = ['Pregătitoare', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
@@ -58,6 +58,9 @@ export function defaults() {
     catalog: {},
     // puncte bonus (adăugate la notele din catalog, până la 10): {classId: {moduleId: {studentId: [{v: puncte, d: 'YYYY-MM-DD', n: 'motiv'}]}}}
     bonus: {},
+    // normele clasei: {classId: {on: {normId: true}, bar: {normId: {B: [6 praguri], F: [...]}}}}
+    // on = normele alese în tabul Norme al clasei; bar = barem propriu clasei (are întâietate față de cel general / al nivelului)
+    cnorms: {},
     settings: {
       // baremul generat din rezultate: ce procent din elevi primește fiecare notă (de la cei mai buni)
       curve: [{g: 10, p: 10}, {g: 9, p: 15}, {g: 8, p: 20}, {g: 7, p: 20}, {g: 6, p: 20}, {g: 5, p: 15}],
@@ -76,7 +79,7 @@ export function defaults() {
       rv: 2,   // versiunea listei de motive (2 = cu „Inapt fiziologic”)
       tv: 1,   // 1 = echipele școlii implicite au fost adăugate
     },
-    // tab: 'home' | 'classes' | 'set' (din Home) sau 'att' | 'grades' | 'norms' | 'tests' (într-o clasă); cnt: 'mod' | 'an'
+    // tab: 'home' | 'classes' | 'ndef' | 'set' (din Home) sau 'att' | 'grades' | 'norms' | 'tests' (într-o clasă); cnt: 'mod' | 'an'
     ui: {lastClass: null, tab: 'home', cnt: 'mod'},
     updatedAt: 0,
   };
