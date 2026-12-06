@@ -1,7 +1,7 @@
 // Ecranul „Prezență”: clasa deschisă din Home, elevii prezenți din oficiu, debifezi absenții și alegi motivul.
 import {S, save, cls, path, persistLocal, beginDraft, activeClasses} from '../store.js';
 import {esc, iso, fmtD, toMin, wday, nrm, DAYS, ICON, uid, openModal, closeModal, ask, toast, $} from '../util.js';
-import {moduleFor} from '../calc.js';
+import {moduleFor, reasonExcused} from '../calc.js';
 import {render, view, setHead, noClasses, fromTag, reasonColor} from '../ui.js';
 import {linked} from '../sync.js';
 
@@ -97,7 +97,8 @@ function renderAtt() {
     <div class="row2" style="margin-top:10px">
       <span class="small muted">Prezențe / absențe:</span>
       <div class="seg sm">${mod ? `<button data-act="cntScope" data-v="mod" class="${byYear ? '' : 'on'}">${esc(mod.name)}</button>` : ''}<button data-act="cntScope" data-v="an" class="${byYear ? 'on' : ''}">Tot anul</button></div>
-      <button class="btn sm right" data-act="hist">Istoric</button>
+      <button class="btn sm right" data-act="sitOpen">Situație</button>
+      <button class="btn sm" data-act="hist">Istoric</button>
       ${sess ? '<button class="btn sm bad" data-act="delSess">Șterge ora</button>' : ''}
     </div>
   </div>
@@ -120,6 +121,29 @@ function whyModal(sid) {
     <div class="small muted" style="margin:8px 0">✓ = motiv care nu scade procentul de prezență (ora nu se ia în calcul).</div>
     <div class="row2"><button class="btn pri" data-act="setWhyTxt" data-id="${sid}">Salvează motivul</button><button class="btn" data-act="setWhy" data-id="${sid}" data-r="">Fără motiv</button><button class="btn right" data-act="close">Închide</button></div>`);
 }
+// „Situație”: pentru fiecare elev prezent / absent / motivat, iar pe coloane (cele mai noi primele) motivul fiecărei absențe
+let SIT = null;   // 'mod' | 'an' (pornește de la alegerea de pe ecran)
+function sitModal() {
+  const c = cls(A.classId), mod = moduleFor(A.date), byYear = SIT === 'an' || !mod;
+  const inScope = d => byYear || (d >= mod.start && d <= mod.end);
+  const sess = Object.entries(S.sessions[c.id] || {}).filter(([k]) => inScope(k.split('|')[0])).sort((a, b) => b[0].localeCompare(a[0]));
+  const cols = sess.filter(([, s]) => c.students.some(st => s[st.id] && !s[st.id].p));
+  const rows = c.students.map((st, i) => {
+    let p = 0, a = 0, m = 0;
+    sess.forEach(([, s]) => { const r = s[st.id]; if (!r) return; if (r.p) p++; else if (reasonExcused(r.r)) m++; else a++; });
+    return `<tr><td>${i + 1}</td><td class="l nmc">${esc(st.name)}</td><td><b class="cp">${p}</b></td><td><b class="ca">${a}</b></td><td>${m}</td>
+      ${cols.map(([, s]) => { const r = s[st.id]; return r && !r.p ? `<td class="small" style="color:${reasonColor(r.r)};font-weight:600">${esc(r.r || 'Absent')}</td>` : '<td></td>'; }).join('')}</tr>`;
+  }).join('');
+  openModal(`<h3>Situația prezenței – ${esc(c.name)}</h3>
+    <div class="row2" style="margin-bottom:10px"><div class="seg sm">${mod ? `<button data-act="sitScope" data-v="mod" class="${byYear ? '' : 'on'}">${esc(mod.name)}</button>` : ''}<button data-act="sitScope" data-v="an" class="${byYear ? 'on' : ''}">Tot anul</button></div>
+      <span class="small muted">${sess.length} ore · M = absențe motivate (nu scad procentul)</span></div>
+    <div class="tbl-wrap" style="max-height:62vh;overflow:auto"><table><thead><tr><th>Nr</th><th class="l">Elev</th><th>P</th><th>A</th><th>M</th>
+      ${cols.map(([k]) => { const [d, sl] = k.split('|'); return `<th>${fmtD(d).slice(0, 5)}${sl !== 'ora' ? '<br>' + sl : ''}</th>`; }).join('')}</tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty">Clasa nu are elevi.</td></tr>'}</tbody></table></div>
+    ${sess.length && !cols.length ? '<div class="small muted" style="margin-top:8px">Nicio absență în această perioadă.</div>' : ''}
+    <div class="row2" style="margin-top:12px"><button class="btn right" data-act="close">Închide</button></div>`, true);
+}
+
 function histModal() {
   const c = cls(A.classId);
   const items = Object.entries(S.sessions[c.id] || {}).sort((a, b) => b[0].localeCompare(a[0])).map(([k, s]) => {
@@ -146,6 +170,8 @@ export default {
     cntScope(el) { S.ui.cnt = el.dataset.v; persistLocal(); render(true); },
     delSess() { ask('Ștergi prezența înregistrată la această oră?', () => { delete S.sessions[A.classId][sessKey()]; save(); render(true); }, 'Șterge ora'); },
     hist: histModal,
+    sitOpen() { SIT = S.ui.cnt === 'an' ? 'an' : 'mod'; sitModal(); },
+    sitScope(el) { SIT = el.dataset.v; sitModal(); },
     attGo(el) { A.classId = el.dataset.id; S.ui.lastClass = el.dataset.id; persistLocal(); render(); window.scrollTo(0, 0); },
     openSess(el) { const [d, s] = el.dataset.k.split('|'); Object.assign(A, {date: d, slot: s, info: null}); closeModal(); render(); },
     demo() {
